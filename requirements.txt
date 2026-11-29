@@ -1,0 +1,10 @@
+# Increment 1 (plan) — audio analysis
+numpy>=1.24
+
+# Optional in-process decoder: handles MP3/WAV/FLAC/OGG without system packages.
+# If unavailable, the pipeline falls back to the `ffmpeg` CLI on PATH.
+miniaudio>=1.59
+
+# Increments 2-3 (render, stitch) shell out to ffmpeg/ffprobe.
+# No system packages available? imageio-ffmpeg ships a static ffmpeg binary:
+#   pip install imageio-ffmpeg  ->  python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())"

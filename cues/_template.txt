@@ -1,0 +1,34 @@
+# Cue files — three interchangeable formats
+#
+# Format A — .json (most control; end times are explicit)
+# {
+#   "title": "Uproot Bootstrap Handshake",
+#   "artist": "Damian",
+#   "bpm": 87.5,
+#   "lines": [
+#     {"start": 22.4, "end": 25.1, "text": "first bar of the verse"},
+#     {"start": 25.1, "end": 27.9, "text": "second bar"}
+#   ]
+# }
+#
+# Format B — .lrc  (end time inferred from the next line)
+# [00:22.40]first bar of the verse
+# [00:25.10]second bar
+#
+# Format C — .txt  (any of these, one line per bar)
+# 00:22.40 - 00:25.10  first bar of the verse
+# 00:22.40 | first bar of the verse
+# 00:22.40 first bar of the verse
+#
+# Untimed plain lyrics work too: drop the timestamps and each line is spread
+# across the verse/hook sections proportionally to their length.
+#
+# Naming: a cue file is auto-picked up when it sits next to the track as
+# <track>.cues.json / <track>.cues.txt / <track>.lrc, or in cues/ under the
+# same name. The planner always prints which file it used.
+#
+# Lines starting with '#' are comments and are ignored.
+
+# --- copy the rest into your own file and replace the placeholders ---------
+#[00:00.00] INTRO — set the room tone
+#[00:22.40] VERSE 1 — first line replaces this placeholder

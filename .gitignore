@@ -4,3 +4,6 @@
 *.blob
 __pycache__/
 .DS_Store
+.venv/
+renders/clips/*.mp4
+renders/clips/*.json
