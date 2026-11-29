@@ -111,6 +111,9 @@ Record over `instrumental.wav`, drop the take in `splices/`, and the transition
 is already planned: `splice_slots[]` carries `audio_mode`, `duck_db` and
 `crossfade_ms`, stitched in increment 3.
 
+A 20-second A/B of both methods on the first hook lives in `docs/assets/ab/`
+(`center-*` and `demucs-*`, vocals and instrumental, 96 kbps).
+
 ## Docs
 - `docs/ROADMAP.md` — the four increments, acceptance criteria, non-goals
 - `docs/ART_DIRECTION.md` — palette, frame grammar, and the `visual{}` → render mapping

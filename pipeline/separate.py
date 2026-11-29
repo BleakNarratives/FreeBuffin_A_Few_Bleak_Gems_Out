@@ -205,9 +205,17 @@ def separate_demucs(path: str, sr: int = DEFAULT_SR, model: str = "htdemucs") ->
 
     workdir = tempfile.mkdtemp(prefix="demucs-")
     try:
-        cmd = [sys.executable, "-m", "demucs", "--two-stems=vocals",
+        # --float32: a hot master can push a stem over full scale, and demucs'
+        # 16-bit writer would clip it before we ever see it.
+        cmd = [sys.executable, "-m", "demucs", "--two-stems=vocals", "--float32",
                "-n", model, "-o", workdir, path]
-        subprocess.run(cmd, check=True, capture_output=True)
+        proc = subprocess.run(cmd, capture_output=True)
+        if proc.returncode != 0:
+            tail = (proc.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-12:]
+            raise SeparationError(
+                f"demucs failed (exit {proc.returncode}):\n  "
+                + ("\n  ".join(tail) or "(no stderr)")
+            )
         stem_dir = os.path.join(workdir, model, os.path.splitext(os.path.basename(path))[0])
         vocals_path = os.path.join(stem_dir, "vocals.wav")
         bed_path = os.path.join(stem_dir, "no_vocals.wav")
@@ -252,17 +260,44 @@ def split(path: str, out_dir: str | None = None, method: str = "center",
     bed = result["instrumental"]
     sr = result["sample_rate"]
 
+    # A subtracted centre voice is not always in phase, so a stem can peak
+    # above full scale. Scale both stems by one gain rather than let the WAV
+    # writer clip: the blend relation survives and the gain is recorded.
+    peak = float(max(np.max(np.abs(vocals)), np.max(np.abs(bed))))
+    gain = 0.999 / peak if peak > 0.999 else 1.0
+    if gain != 1.0:
+        vocals = vocals * gain
+        bed = bed * gain
+
     vocals_path = os.path.join(out_dir, "vocals.wav")
     bed_path = os.path.join(out_dir, "instrumental.wav")
     _write_wav(vocals_path, vocals, sr)
     _write_wav(bed_path, bed, sr)
 
-    # Sanity: the two stems must add back to the source, sample for sample.
+    # Blend sanity. A stereo vocal is added channel for channel; a mono centre
+    # extraction is added to both channels.
     source, _, _ = audio.load_stereo(path, sr)
-    mono_vocal = vocals.mean(axis=0) if vocals.shape[0] > 1 else vocals[0]
-    reconstructed = bed + mono_vocal[None, :]
+    if vocals.shape[0] == bed.shape[0]:
+        reconstructed = bed + vocals
+    else:
+        reconstructed = bed + vocals[0][None, :]
     n = min(reconstructed.shape[1], source.shape[1])
-    residual = float(np.max(np.abs(reconstructed[:, :n] - source[:, :n]))) if n else 0.0
+    expected = source[:, :n] * gain
+    error = reconstructed[:, :n] - expected if n else np.zeros(1)
+    residual = float(np.max(np.abs(error))) if n else 0.0
+    rms_error = float(np.sqrt(np.mean(error.astype(np.float64) ** 2))) if n else 0.0
+    if n > 1:
+        left = reconstructed.mean(axis=0)[:n].astype(np.float64)
+        right = expected.mean(axis=0).astype(np.float64)
+        denom = float(np.std(left) * np.std(right))
+        correlation = float(np.mean((left - left.mean()) * (right - right.mean())) / denom) if denom else 0.0
+    else:
+        correlation = 0.0
+
+    # `center` is an analytic complement, so it must reconstruct exactly.
+    # `demucs` estimates the stems independently: correlated, not exact.
+    complementary = method == "center"
+    reconstructed_ok = residual <= 2.0 / 32768.0
 
     manifest = {
         "_readme": (
@@ -285,14 +320,22 @@ def split(path: str, out_dir: str | None = None, method: str = "center",
             "instrumental": {"file": "instrumental.wav", "sha1": sha1_file(bed_path), **_measure(bed)},
         },
         "blend": {
-            "note": "vocals + instrumental reconstructs the mix (checked below)",
+            "note": (
+                "center is an analytic complement: vocals + instrumental must "
+                "reconstruct the mix. demucs estimates stems independently, so "
+                "it reconstructs approximately; correlation is the useful number."
+            ),
+            "complementary": complementary,
             "reconstruct_max_abs_error": round(residual, 8),
+            "reconstruct_rms_error": round(rms_error, 8),
+            "reconstruct_correlation": round(correlation, 6),
+            "reconstructed": reconstructed_ok,
+            "output_gain_db": round(20.0 * float(np.log10(gain)), 3) if gain != 1.0 else 0.0,
             "suggested_slot_audio_mode": "overlay-duck",
             "suggested_duck_db": -9.0,
             "suggested_crossfade_ms": 120,
         },
     }
-    manifest["blend"]["reconstructed"] = residual <= 2.0 / 32768.0
 
     with open(os.path.join(out_dir, "stems.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2, ensure_ascii=False)

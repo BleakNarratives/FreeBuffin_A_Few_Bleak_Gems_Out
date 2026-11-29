@@ -127,9 +127,14 @@ filled), `notes`.
   removes *everything* centred, not just the voice, and leaves artefacts. It is
   the scratch bed for recording takes, not a release stem. `--method demucs` is
   the release path; do not pretend the numpy path is equivalent.
-- **Stems never rewrite the mix.** `vocals + instrumental` reconstructs the
-  source to 16-bit precision and `stems.json` proves it; the master audio is
-  never replaced by a stem.
+- **Stems never rewrite the mix.** For `center`, `vocals + instrumental`
+  reconstructs the source to 16-bit precision and `stems.json` proves it. For
+  `demucs` it only approximates, which the manifest states rather than hides;
+  the master audio is never replaced by a stem in either case.
+- **demucs is the release path, center is the scratch path.** Measured on the
+  hook: demucs pulls 5.1 dB out of the 300–3k vocal band with no low-end loss;
+  center pulls 3.4 dB and costs 1.0 dB of low end. Both are useful; they are
+  not interchangeable.
 
 ## Environment notes
 
@@ -167,8 +172,20 @@ filled), `notes`.
 - Edge guard: first/last second peak bounded. Before zero-padding both ends of
   the signal, the first and last hop divided by a near-zero window sum and
   produced 15× spikes (peak read +23 dBFS); fixed in `_centre_voice`.
-- Not verified here: `--method demucs` (torch not installed) and the sound of
-  the split by ear. Run one track through demucs before trusting it.
+- `--method demucs` verified: demucs 4.1.0 + torch 2.15.0+cpu, htdemucs on 2
+  cores, 1m37s for a 2:36 track (faster than realtime). Vocals peak −4.81 dBFS,
+  bed −0.41 dBFS, output `stems/<slug>-demucs/`.
+- demucs is **not** a complement: its two stems are independent estimates, so
+  `vocals + bed` reconstructs approximately (rms error 0.0211 ≈ −31 dBFS,
+  correlation 0.99981). `blend.complementary` is false for demucs and the CLI
+  only fails hard on reconstruction for `center`, which is analytic (3e-08).
+- Two real bugs found only by running demucs: the reconstruct check mono-summed
+  a stereo vocal, and demucs' default 16-bit writer clipped a full-scale master
+  (fixed with `--float32` plus a common output-gain guard).
+- A/B listening set: `docs/assets/ab/` — 20s of the first hook, 96 kbps, both
+  methods × vocals/instrumental (948 KB total). Not committed stems: derived.
+- Still not verified: the split by ear. The numbers say which is cleaner; a
+  human has to say which is usable.
 
 ## TODO (ordered)
 

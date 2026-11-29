@@ -96,9 +96,16 @@ def main(argv=None) -> int:
     log(f"vocals {os.path.join(out_dir, vocals['file'])}  peak {vocals['peak_dbfs']} dBFS", args.quiet)
     log(f"bed    {os.path.join(out_dir, bed['file'])}  peak {bed['peak_dbfs']} dBFS", args.quiet)
 
-    residual = manifest["blend"]["reconstruct_max_abs_error"]
-    state = "ok" if manifest["blend"]["reconstructed"] else "CHECK"
-    log(f"blend  vocals + bed = source  max error {residual:g}  {state}", args.quiet)
+    blend = manifest["blend"]
+    if blend["complementary"]:
+        state = "ok" if blend["reconstructed"] else "CHECK"
+        log(f"blend  vocals + bed = source  max error {blend['reconstruct_max_abs_error']:g}  {state}",
+            args.quiet)
+    else:
+        log(f"blend  vocals + bed ~ source  rms error {blend['reconstruct_rms_error']:.4f}  "
+            f"corr {blend['reconstruct_correlation']:.5f}  (independent estimates)", args.quiet)
+    if blend.get("output_gain_db"):
+        log(f"gain   {blend['output_gain_db']:+.2f} dB applied to both stems to stop clipping", args.quiet)
 
     print()
     print(f"{'stem':<14}{'peak':>10}{'rms':>10}  file")
@@ -109,7 +116,9 @@ def main(argv=None) -> int:
     log(f"wrote  {os.path.join(out_dir, 'stems.json')}", args.quiet)
     log(f"next   record over {os.path.join(out_dir, bed['file'])}; slots live in manifests/timeline.json", args.quiet)
 
-    return 0 if manifest["blend"]["reconstructed"] else 1
+    if blend["complementary"] and not blend["reconstructed"]:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
