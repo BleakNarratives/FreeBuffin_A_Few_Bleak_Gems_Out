@@ -1,0 +1,17 @@
+{
+  "studio": "Damian",
+  "node": "tab-a9",
+  "splice_slots": [
+    {
+      "slot_id": "splice_01",
+      "label": "Live Call-and-Response Gate",
+      "start_sec": 54.9,
+      "end_sec": 68.6,
+      "splice_media_dir": "~/damian_studio/splices",
+      "target_track_dir": "~/damian_studio/tracks",
+      "output_dir": "~/damian_studio/renders",
+      "duck_music_db": -6.0,
+      "status": "armed"
+    }
+  ]
+}
