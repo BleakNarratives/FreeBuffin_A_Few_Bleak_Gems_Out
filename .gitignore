@@ -1,0 +1,6 @@
+*.bak
+*.tmp
+*.part
+*.blob
+__pycache__/
+.DS_Store
