@@ -1,7 +1,7 @@
 # HANDOFF — where this build stands
 
 **Read this first if you are picking the project up cold (human or model).**
-Last updated: increment 1 shipped.
+Last updated: increment 1 shipped; visual identity added.
 
 One sentence: `timeline_planner.py` turns a track + optional lyrics into a
 hand-editable `manifests/timeline.json` full of bar-accurate segments and
@@ -32,6 +32,9 @@ Expected: 10 segments, 15 splice slots, 99.38 BPM (confidence 0.812), 2:36.26,
 | `pipeline/timeline.py` | shipped | schema, section planning, splice grammar, validation, summary table |
 | `manifests/timeline.json` | generated | the artifact humans edit |
 | `cues/_template.txt` | shipped | cue format reference |
+| `docs/ART_DIRECTION.md` | shipped | palette, frame grammar, `visual{}` → render mapping for increment 2 |
+| `docs/assets/*.jpg` | shipped | three wordless editorial plates; README cover, never composited |
+| `stems/` | gitignored | local acapella/instrumental/drum splits; only `stems/README.md` tracked |
 | `renders/clips/` | empty, tracked | increment 2 cache target |
 | `splices/` | empty, tracked | drop live takes here |
 | `renders/final/` | not created | increment 3 output target |
@@ -110,6 +113,13 @@ filled), `notes`.
   matters on Android/Termux. ffmpeg remains the fallback.
 - **`--max-section-bars 8`** by default: keeps re-render units near 12–20s
   instead of one 60s hook.
+- **Stems are derived, not source.** Acapella/instrumental/drum splits can be
+  regenerated from the mix, nothing in the pipeline reads them, and they are
+  large. `stems/` is therefore a gitignored local workbench with a tracked
+  `README.md` explaining the rule. If a stem ever becomes a real input, move it
+  to `splices/` and document that — do not silently un-ignore the folder.
+- **Art direction precedes the renderer.** Palette and frame grammar were fixed
+  before `clip_renderer.py` exists so the first render cannot invent a look.
 
 ## Environment notes
 
@@ -162,6 +172,9 @@ filled), `notes`.
 - Read `docs/ROADMAP.md`, then `pipeline/timeline.py`'s module docstring. The
   schema is the contract; a new stage reads `timeline.json` and adds files, it
   does not redefine fields.
+- Read `docs/ART_DIRECTION.md` before writing `clip_renderer.py`. The look is
+  specified there as numbers (`visual{}` → filter values), not adjectives; the
+  plates in `docs/assets/` are editorial identity and are never composited.
 - Test against `START_HERE_uproot_bootstrap_handshake.mp3` first — its numbers
   are recorded above, so a regression shows up immediately.
 - Keep the human in the loop: `timeline.json` is meant to be edited by hand

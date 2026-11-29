@@ -7,3 +7,7 @@ __pycache__/
 .venv/
 renders/clips/*.mp4
 renders/clips/*.json
+
+# Derived audio: stem splits are a local workbench, not source.
+stems/*
+!stems/README.md
