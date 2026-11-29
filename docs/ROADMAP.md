@@ -39,6 +39,11 @@ visual mood tags, timestamped lyric lines, explicit `splice_slots`.
 fields. Bump `SCHEMA_VERSION` for any breaking change and note it in
 `HANDOFF.md`.
 
+**Companion (shipped):** `stem_splitter.py` produces `vocals.wav` /
+`instrumental.wav` / `stems.json` per track, so a take can be recorded against
+the bed before any frame exists. It is not a numbered increment: it is an input
+prep stage, and increment 3 consumes its output.
+
 **Acceptance (met):** plan runs on all catalogue tracks; `--validate` clean;
 byte-identical output for identical inputs; timed and untimed cues both land;
 corrupting the JSON produces errors, not silent breakage.
@@ -97,7 +102,8 @@ one segment's `visual.grain` re-renders exactly one clip; clips concat in
 ## Increment 3 — stitch (`stitch_video.py`)
 
 **In:** `renders/clips/index.json`, your files in `splices/` (audio and/or
-video), the master track, `timeline.json`.
+video), the master track, `timeline.json`, and — when you recorded against a
+split — `stems/<slug>/instrumental.wav` + `vocals.wav` from `stem_splitter.py`.
 
 **Out:** `renders/final/<title>.mp4` **and** `manifests/<title>.project.json` —
 the editable assembly manifest (clip order, splice file paths, gains, duck

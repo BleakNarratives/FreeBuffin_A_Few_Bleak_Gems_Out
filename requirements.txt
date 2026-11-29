@@ -5,6 +5,10 @@ numpy>=1.24
 # If unavailable, the pipeline falls back to the `ffmpeg` CLI on PATH.
 miniaudio>=1.59
 
+# Stem separation (stem_splitter.py) needs numpy + a decoder above. Release-grade
+# separation is optional and heavy, so it is not installed by default:
+#   pip install demucs   ->  python3 stem_splitter.py TRACK --method demucs
+
 # Increments 2-3 (render, stitch) shell out to ffmpeg/ffprobe.
 # No system packages available? imageio-ffmpeg ships a static ffmpeg binary:
 #   pip install imageio-ffmpeg  ->  python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())"

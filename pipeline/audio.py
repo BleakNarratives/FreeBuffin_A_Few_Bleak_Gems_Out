@@ -84,6 +84,56 @@ def load_mono(path: str, sr: int = TARGET_SR):
     )
 
 
+def load_stereo(path: str, sr: int = 44100):
+    """Decode `path` to a (2, n) float32 array at `sr`.
+
+    Separation needs the stereo field: a centre voice and a panned instrument
+    look identical in mono. Keeping this separate from `load_mono` is the
+    point — analysis throws the field away on purpose, separation cannot.
+    """
+    np = _numpy()
+
+    try:
+        import miniaudio
+    except ImportError:
+        miniaudio = None
+
+    if miniaudio is not None:
+        try:
+            dec = miniaudio.decode_file(
+                path,
+                output_format=miniaudio.SampleFormat.SIGNED16,
+                nchannels=2,
+                sample_rate=sr,
+            )
+            flat = np.frombuffer(dec.samples, dtype=np.int16).astype(np.float32) / 32768.0
+            if flat.size >= 2:
+                return flat[: flat.size - flat.size % 2].reshape(-1, 2).T.copy(), int(dec.sample_rate), "miniaudio"
+        except Exception:
+            pass  # fall through to ffmpeg
+
+    try:
+        proc = subprocess.run(
+            [
+                "ffmpeg", "-v", "error", "-nostdin", "-i", path,
+                "-ac", "2", "-ar", str(sr), "-f", "f32le", "-",
+            ],
+            capture_output=True,
+            check=True,
+        )
+        flat = np.frombuffer(proc.stdout, dtype="<f4").astype(np.float32)
+        if flat.size >= 2:
+            return flat[: flat.size - flat.size % 2].reshape(-1, 2).T.copy(), sr, "ffmpeg"
+    except (OSError, subprocess.CalledProcessError):
+        pass
+
+    raise AudioError(
+        f"could not decode {path!r} as stereo. Install one decoder:\n"
+        "    pip install miniaudio      (no system packages needed)\n"
+        "    or install ffmpeg and put it on PATH"
+    )
+
+
 # --------------------------------------------------------------------------- #
 # analysis
 # --------------------------------------------------------------------------- #

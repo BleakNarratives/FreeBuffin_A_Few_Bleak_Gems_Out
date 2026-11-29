@@ -63,8 +63,7 @@ filmed. Stem splits are local-only — see `stems/README.md`.
 - `manifests/` — timelines, notes, and transfer logs
 - `renders/` — modular clip chunks and stitched outputs (mp4s gitignored)
 - `docs/` — roadmap, art direction, and the plates in `docs/assets/`
-- `stems/` — **local only**: acapella/instrumental/drum splits are derived
-  artifacts, gitignored, and read by no stage
+- `stems/` — **local only**: splits written by `stem_splitter.py`, gitignored
 
 ## Increment 1 — plan (`timeline_planner.py`)
 
@@ -90,6 +89,27 @@ Code split (each file swappable on its own):
 
 Tempo: beats are canonicalised into 85–150 BPM so every track in the catalogue
 cuts alike; `tempo.fold` in the JSON records any octave change. `--bpm` wins.
+
+## Stem split — acapella out, instrumental out
+
+    python3 stem_splitter.py START_HERE_uproot_bootstrap_handshake.mp3
+
+Writes `stems/<slug>/vocals.wav`, `instrumental.wav` and `stems.json` (method,
+parameters, hashes, peaks, and a check that the two stems sum back to the mix).
+Numpy only, deterministic, ~2s for a 2:36 track, runs under Termux.
+
+- `--method center` (default) — a mid/side soft mask: the voice is whatever sits
+dead centre in both channels, subtracted to leave the bed. Instant and free.
+Scratch-grade on dense mixes: expect a vocal ghost in the instrumental and some
+cymbal wash in the acapella.
+- `--method demucs` — htdemucs, if you `pip install demucs`. Release-grade,
+slow, and downloads a model on first run.
+- `--strength 0.6` — how hard the mask bites. Higher removes more voice and
+costs more of the bed; `--out DIR` puts the split somewhere else.
+
+Record over `instrumental.wav`, drop the take in `splices/`, and the transition
+is already planned: `splice_slots[]` carries `audio_mode`, `duck_db` and
+`crossfade_ms`, stitched in increment 3.
 
 ## Docs
 - `docs/ROADMAP.md` — the four increments, acceptance criteria, non-goals

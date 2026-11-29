@@ -27,6 +27,8 @@ Expected: 10 segments, 15 splice slots, 99.38 BPM (confidence 0.812), 2:36.26,
 | path | status | responsibility |
 |------|--------|----------------|
 | `timeline_planner.py` | shipped | increment 1 CLI: `AUDIO` or `--validate PATH` |
+| `stem_splitter.py` | shipped | split a mix into `vocals.wav` + `instrumental.wav` + `stems.json` |
+| `pipeline/separate.py` | shipped | centre mid/side mask (numpy) or htdemucs (optional) |
 | `pipeline/audio.py` | shipped | decode (miniaudio → ffmpeg), RMS energy, tempo, bar grid, octave fold |
 | `pipeline/cues.py` | shipped | `.json` / `.lrc` / `.txt` cue parsing; timed or untimed |
 | `pipeline/timeline.py` | shipped | schema, section planning, splice grammar, validation, summary table |
@@ -34,7 +36,7 @@ Expected: 10 segments, 15 splice slots, 99.38 BPM (confidence 0.812), 2:36.26,
 | `cues/_template.txt` | shipped | cue format reference |
 | `docs/ART_DIRECTION.md` | shipped | palette, frame grammar, `visual{}` → render mapping for increment 2 |
 | `docs/assets/*.jpg` | shipped | three wordless editorial plates; README cover, never composited |
-| `stems/` | gitignored | local acapella/instrumental/drum splits; only `stems/README.md` tracked |
+| `stems/` | generated, gitignored | per-track splits from `stem_splitter.py`; only `stems/README.md` tracked |
 | `renders/clips/` | empty, tracked | increment 2 cache target |
 | `splices/` | empty, tracked | drop live takes here |
 | `renders/final/` | not created | increment 3 output target |
@@ -120,6 +122,14 @@ filled), `notes`.
   to `splices/` and document that — do not silently un-ignore the folder.
 - **Art direction precedes the renderer.** Palette and frame grammar were fixed
   before `clip_renderer.py` exists so the first render cannot invent a look.
+- **Centre split is a mask, not a model.** Mid/side cancellation is instant,
+  dependency-free and deterministic, which is why it is the default — but it
+  removes *everything* centred, not just the voice, and leaves artefacts. It is
+  the scratch bed for recording takes, not a release stem. `--method demucs` is
+  the release path; do not pretend the numpy path is equivalent.
+- **Stems never rewrite the mix.** `vocals + instrumental` reconstructs the
+  source to 16-bit precision and `stems.json` proves it; the master audio is
+  never replaced by a stem.
 
 ## Environment notes
 
@@ -145,6 +155,20 @@ filled), `notes`.
   hook-dominant, same intro→hook→break→hook→outro family.
 - Duplicate `tensor_rain_dance (1).mp3` verified identical
   (`dbe297063c8f7af9793a77a8eba3c9f55e03421b`) then removed.
+
+## Verification log (stem split)
+
+- `.venv` + numpy 2.5.5 + miniaudio (PEP 668: the system pip is managed, use
+  the venv; there is no system ffmpeg here, miniaudio decodes).
+- `python3 stem_splitter.py START_HERE_uproot_bootstrap_handshake.mp3`:
+  2:36.26, 44.1 kHz stereo, 2.3 s wall clock, vocals peak −1.82 dBFS / bed
+  −1.65 dBFS, `vocals + bed = mix` max abs error 3e-08.
+- Determinism: two runs to different `--out` dirs → identical WAV sha1s.
+- Edge guard: first/last second peak bounded. Before zero-padding both ends of
+  the signal, the first and last hop divided by a near-zero window sum and
+  produced 15× spikes (peak read +23 dBFS); fixed in `_centre_voice`.
+- Not verified here: `--method demucs` (torch not installed) and the sound of
+  the split by ear. Run one track through demucs before trusting it.
 
 ## TODO (ordered)
 
